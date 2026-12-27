@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F.R.I.D.A.Y</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@200;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--k:#000;--w:#fff;--b:#4da3ff;--dim:rgb(255 255 255/.62);--line:rgb(255 255 255/.12)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--k);color:var(--w);font:400 15px/1.6 Sora,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+main{max-width:1100px;margin:auto;padding:32px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--dim)}
+header b{color:var(--w);letter-spacing:.3em}
+.hero{display:grid;place-items:center;text-align:center;padding:28px 0 36px}
+.core{width:min(100%,90vh);aspect-ratio:3/2}
+.core canvas{width:100%;height:100%}
+#q,#q:focus,#q:focus-visible{outline:none}
+#ask:focus-within{border-color:var(--b)}
+h1{font-weight:200;font-size:clamp(28px,5vw,48px);line-height:1.2;margin:18px 0}
+form{display:flex;gap:8px;width:min(560px,100%);padding:6px;border-radius:99px}
+input{flex:1;min-width:0;background:none;border:0;color:var(--w);font:inherit;padding:0 16px}
+button{font:inherit;cursor:pointer;border:0;border-radius:99px;padding:9px 20px;background:var(--b);color:var(--k);font-weight:600}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.glass{background:linear-gradient(140deg,rgb(255 255 255/.09),rgb(255 255 255/.02));border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px rgb(255 255 255/.18)}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+section{position:relative;overflow:hidden;border-radius:26px;padding:24px;transition:border-color .3s}
+section::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(260px circle at var(--x,-300px) var(--y,-300px),rgb(77 163 255/.18),transparent 70%)}
+section:hover{border-color:var(--b)}
+#chat{grid-column:1/-1}
+h2{font-weight:600;font-size:17px;margin-bottom:8px}
+li{list-style:none;padding:12px 0;border-top:1px solid var(--line)}
+ul{padding:0}
+small{display:block;color:var(--dim)}
+#log p{padding:10px 0;animation:in .4s ease}
+#log p.you{color:var(--b)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.glow{position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(var(--b),transparent 65%);opacity:.22;top:-20vmax;left:-10vmax;animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(60vw,50vh)}}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.core i{transform:rotateX(62deg)}}
+.row{flex-wrap:wrap;padding:0;margin-bottom:8px}
+.row input[type=email],.row input[type=password]{flex:1 1 100%;border:1px solid var(--line);border-radius:99px;padding:8px 16px}
+.row label{flex:1;color:var(--dim)}.row label input{flex:none}
+a{color:var(--w)}pre,#log p{white-space:pre-wrap;overflow-wrap:anywhere}pre{font:inherit;color:var(--b)}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<main>
+  <header><b>F.R.I.D.A.Y</b><button id="mute" type="button">Voice on</button></header>
+  <div class="hero">
+    <div class="core" id="core" aria-hidden="true"><canvas id="nodes"></canvas></div>
+    <h1 id="hello">Hello.</h1>
+    <form class="glass" id="ask">
+      <input id="q" placeholder="Ask, or type /add, /skill, /remember" aria-label="Ask JARVIS" autocomplete="off">
+      <button>Ask</button>
+    </form>
+  </div>
+  <div class="grid">
+    <section class="glass" id="chat"><h2>Conversation</h2><div id="log" aria-live="polite"></div></section>
+    <section class="glass"><h2>Mail</h2>
+      <form class="row" id="login">
+        <input id="addr" type="email" placeholder="Gmail address" aria-label="Gmail address" required>
+        <input id="pw" type="password" placeholder="App password" aria-label="App password" required>
+        <label><input id="spam" type="checkbox"> Spam folder</label><button>Check mail</button>
+      </form><ul id="mail"></ul></section>
+    <section class="glass"><h2>News, India first</h2><button id="load">Get news</button><ul id="news"></ul></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ""; if (cls) e.className = cls; return e; };
+let jobs = 0;
+async function call(path, body) {
+  jobs++; $("core").classList.add("busy");
+  try {
+    const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Token": "__TOKEN__"}, body: JSON.stringify(body)});
+    return await r.json();
+  } catch { return {error: "Server not reachable. Is server.py running?"}; }
+  finally { if (!--jobs) $("core").classList.remove("busy"); }
+}
+// Speech comes from Piper on this laptop; the mouth follows the real loudness.
+const voice = {on: true, talking: false, level: 0, run: 0, ctx: null, src: null, meter: null};
+const samples = new Uint8Array(512);
+function audio() {                                // browsers need a click or Enter first
+  if (!voice.ctx) {
+    voice.ctx = new AudioContext(); voice.meter = voice.ctx.createAnalyser();
+    voice.meter.fftSize = 512; voice.meter.connect(voice.ctx.destination);
+  }
+  voice.ctx.resume();
+}
+function hush() { voice.run++; voice.talking = false; if (voice.src) voice.src.stop(); voice.src = null; }
+function loudness() {
+  if (!voice.talking) return 0;
+  voice.meter.getByteTimeDomainData(samples);
+  return Math.min(1, Math.sqrt(samples.reduce((a, v) => a + ((v - 128) / 128) ** 2, 0) / samples.length) * 5);
+}
+async function speak(text) {
+  hush();
+  if (!voice.on) return;
+  const run = voice.run;
+  try {
+    const r = await fetch("/tts", {method: "POST", headers: {"Content-Type": "application/json", "X-Token": "__TOKEN__"},
+      body: JSON.stringify({text: text.split("\nSearched:")[0].replace(/[*#`_>]/g, "")})});
+    if (!r.headers.get("Content-Type").startsWith("audio")) throw new Error((await r.json()).error);
+    const buffer = await voice.ctx.decodeAudioData(await r.arrayBuffer());
+    if (run !== voice.run) return;               // muted or a newer question meanwhile
+    voice.src = voice.ctx.createBufferSource(); voice.src.buffer = buffer;
+    voice.src.connect(voice.meter);
+    voice.src.onended = () => { if (run === voice.run) voice.talking = false; };
+    voice.src.start(); voice.talking = true;
+  } catch (e) { say("Voice unavailable: " + e.message); }
+}
+$("mute").onclick = () => { voice.on = !voice.on; hush(); $("mute").textContent = voice.on ? "Voice on" : "Voice off"; };
+function say(text, cls) { $("log").append(el("p", text, cls)); }
+$("ask").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("q").value.trim();
+  if (!text) return;
+  audio(); hush(); say(text, "you"); $("q").value = "";
+  const out = await call("/chat", {text});
+  say(out.error || out.reply);
+  speak(out.error || out.reply);
+};
+$("load").onclick = async () => {
+  $("load").disabled = true; $("news").replaceChildren(el("li", "Fetching and summarising…"));
+  const out = await call("/news", {});
+  $("load").disabled = false; $("news").replaceChildren();
+  if (out.error || !out.rows.length) return $("news").append(el("li", out.error || "No stories. Check the terminal."));
+  for (const row of out.rows) {
+    const li = el("li"), a = el("a", row.title);
+    a.href = row.link; a.target = "_blank"; a.rel = "noreferrer";
+    li.append(a, el("small", row.meta)); $("news").append(li);
+  }
+};
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector("button");
+  button.disabled = true; $("mail").replaceChildren(el("li", "Reading mail. This can take a while…"));
+  const out = await call("/mail", {address: $("addr").value, password: $("pw").value, spam: $("spam").checked});
+  $("pw").value = ""; button.disabled = false; $("mail").replaceChildren();
+  if (out.error || !out.rows.length) return $("mail").append(el("li", out.error || "No mail since yesterday."));
+  out.rows.forEach((row, index) => {
+    const li = el("li", row.category.toUpperCase() + ": " + row.title);
+    li.append(el("small", row.meta));
+    if (row.category !== "suspicious") {
+      const b = el("button", "Draft reply");
+      b.onclick = async () => {
+        const intent = prompt("What should the reply say?");
+        if (!intent) return;
+        b.disabled = true;
+        const d = await call("/draft", {index, intent});
+        b.disabled = false; li.append(el("pre", d.error || d.reply));
+      };
+      li.append(b);
+    }
+    $("mail").append(li);
+  });
+};
+const h = new Date().getHours();
+$("hello").textContent = h < 12 ? "Good morning." : h < 17 ? "Good afternoon." : "Good evening.";
+document.querySelectorAll("section").forEach(c => c.onpointermove = e => {
+  const r = c.getBoundingClientRect();
+  c.style.setProperty("--x", e.clientX - r.left + "px");
+  c.style.setProperty("--y", e.clientY - r.top + "px");
+});
+(() => {
+  const box = $("core"), cv = $("nodes"), g = cv.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // height, half-width, front depth, back depth
+  const shape = [[-1.05,.04,.04,.04],[-.9,.42,.45,.55],[-.65,.64,.66,.82],[-.35,.72,.73,.9],[-.1,.68,.7,.86],[.15,.66,.7,.7],[.4,.55,.68,.48],[.62,.42,.66,.34],[.78,.24,.62,.25],[.86,.14,.42,.28],[.96,.3,.27,.4],[1.3,.33,.3,.44]];
+  const at = y => {
+    let i = 1; while (i < shape.length - 1 && shape[i][0] < y) i++;
+    const a = shape[i - 1], b = shape[i], t = (y - a[0]) / (b[0] - a[0]);
+    return [1, 2, 3].map(n => a[n] + (b[n] - a[n]) * t);
+  };
+  const bump = (x, y, sx, sy) => Math.exp(-((x / sx) ** 2) - (y / sy) ** 2);
+  const surface = (x, y, z) => z
+    + .26 * bump(x, y - .17, .08, .1) + .12 * bump(x, y, .06, .16)     // nose
+    - .15 * bump(Math.abs(x) - .27, y + .1, .13, .09)                  // eye sockets
+    + .07 * bump(Math.abs(x) - .25, y + .25, .25, .06)                 // brow
+    + .07 * bump(x, y - .45, .18, .07) + .06 * bump(x, y - .72, .16, .09); // lips, chin
+  const pts = [], links = [];
+  const add = (x, y, z, o) => { const p = {x, y, z, ...o}; pts.push(p); return p; };
+  const front = (x, y) => { const [w, f] = at(y); return surface(x, y, f * Math.sqrt(Math.max(0, 1 - (x / w) ** 2))); };
+  for (let i = 0; i < 850; i++) {
+    const y = -1.05 + 2.35 * (i + .5) / 850, a = i * 2.39996, c = Math.cos(a), [w, f, b] = at(y), x = w * Math.sin(a);
+    if (c > -.35) add(x, y, c > 0 ? surface(x, y, c * f) : c * b);
+  }
+  pts.forEach((p, i) => {
+    for (let j = i + 1, n = 0; j < pts.length && n < 4; j++) {
+      const q = pts[j];
+      if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < .14) { links.push([p, q, 0]); n++; }
+    }
+  });
+  const curve = (fx, fy, lip) => {
+    let last;
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 6 - 1, x = fx(t), y = fy(t), p = add(x, y, front(x, y) + .03, {f: 1, lip: lip ? 1 - t * t : 0});
+      if (last) links.push([last, p, 1]);
+      last = p;
+    }
+  };
+  for (const s of [-1, 1]) {
+    curve(t => s * .27 + .14 * t, t => -.1 - .055 * (1 - t * t));
+    curve(t => s * .27 + .14 * t, t => -.1 + .035 * (1 - t * t));
+    curve(t => s * .29 + .18 * t, t => -.26 - .05 * (1 - t * t));
+    add(s * .27, -.11, front(s * .27, -.11) + .04, {eye: 1});
+  }
+  curve(() => 0, t => -.02 + .17 * t);
+  curve(t => .09 * t, t => .24 - .02 * t * t);
+  curve(t => .2 * t, t => .45 - .035 * (1 - t * t));
+  curve(t => .2 * t, t => .45 + .055 * (1 - t * t), true);
+  const traces = [];                              // circuit lines beside the head
+  for (const s of [-1, 1]) for (let i = 0; i < 11; i++) {
+    const y = -.9 + i * .18, x = .9 + Math.random() * .2, bend = (Math.random() - .5) * .3;
+    traces.push({o: Math.random(), path: [[s * x, y], [s * (x + .12), y], [s * (x + .2), y + bend], [s * (x + .35 + Math.random() * .3), y + bend]]});
+  }
+  let W = 0, H = 0, cx = -999, cy = -999, mx = 0, my = 0, yaw = 0, pitch = 0;
+  new ResizeObserver(() => {
+    const d = window.devicePixelRatio || 1;
+    W = box.clientWidth; H = box.clientHeight;
+    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    if (still) draw(0);
+  }).observe(box);
+  if (!still) addEventListener("pointermove", e => {
+    const r = box.getBoundingClientRect();
+    cx = e.clientX - r.left; cy = e.clientY - r.top;
+    mx = Math.max(-1, Math.min(1, e.clientX / innerWidth * 2 - 1));
+    my = Math.max(-1, Math.min(1, e.clientY / innerHeight * 2 - 1));
+  });
+  const line = (a, b) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+  const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  function draw(t) {
+    voice.level = loudness();
+    const busy = box.classList.contains("busy"), open = voice.talking ? voice.level * .09 : 0;
+    
+    const U = H / 2.55, ox = W / 2, oy = H * .46;
+    yaw += (mx * .55 - yaw) * .06; pitch += (my * .25 - pitch) * .06;
+    g.clearRect(0, 0, W, H);
+    if (voice.talking) {                          // ripples while it speaks
+      g.strokeStyle = "#4da3ff"; g.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        const k = (t / 1400 + i / 3) % 1;
+        g.globalAlpha = (1 - k) * (.25 + voice.level * .4);
+        g.beginPath(); g.ellipse(ox, oy, U * (.8 + k * .9), U * (1.05 + k * .3), 0, 0, 7); g.stroke();
+      }
+    }
+    for (const tr of traces) {
+      const P = tr.path.map(([x, y]) => [ox + x * U - mx * 10, oy + y * U - my * 6]);
+      g.globalAlpha = .3; g.strokeStyle = g.fillStyle = "#4da3ff"; g.lineWidth = 1;
+      for (let i = 1; i < 4; i++) line(P[i - 1], P[i]);
+      dot(P[3][0], P[3][1], 2);
+      const u = (t / (busy || voice.talking ? 900 : 3200) + tr.o) % 1 * 3, i = Math.floor(u), k = u - i;
+      g.globalAlpha = .9; g.fillStyle = "#fff";
+      dot(P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k, 1.6);
+    }
+    for (const p of pts) {
+      const y = p.y + (p.lip ? open * p.lip : 0);
+      const x1 = p.x * Math.cos(yaw) + p.z * Math.sin(yaw), z1 = p.z * Math.cos(yaw) - p.x * Math.sin(yaw);
+      const y1 = y * Math.cos(pitch) + z1 * Math.sin(pitch);
+      p.pz = z1 * Math.cos(pitch) - y * Math.sin(pitch);
+      const k = 4 / (4 - p.pz);
+      let px = ox + x1 * k * U, py = oy + y1 * k * U;
+      const dist = Math.hypot(px - cx, py - cy);
+      p.near = Math.max(0, 1 - dist / 70);
+      if (dist) { px += (px - cx) / dist * p.near * 14; py += (py - cy) / dist * p.near * 14; }
+      p.px = px; p.py = py;
+      p.light = Math.max(0, Math.min(1, p.pz * .9 - x1 * .25));
+    }
+    for (const [a, b, f] of links) {
+      g.globalAlpha = f ? Math.max(0, Math.min(.9, a.pz * 2)) : .04 + (a.light + b.light) * .2;
+      g.strokeStyle = f ? "#fff" : "#4da3ff"; g.lineWidth = f ? 1.2 : .6;
+      line([a.px, a.py], [b.px, b.py]);
+    }
+    for (const p of pts) {
+      if (p.eye) {
+        const glow = g.createRadialGradient(p.px, p.py, 0, p.px, p.py, U * .08);
+        glow.addColorStop(0, "#fff"); glow.addColorStop(.3, "#4da3ff"); glow.addColorStop(1, "rgba(77,163,255,0)");
+        g.globalAlpha = Math.max(0, Math.min(1, p.pz * 2)); g.fillStyle = glow; dot(p.px, p.py, U * .08);
+      } else {
+        g.globalAlpha = Math.min(1, .12 + p.light * .7 + p.near);
+        g.fillStyle = p.near > .25 || p.light > .72 ? "#fff" : "#4da3ff";
+        dot(p.px, p.py, .7 + p.light + p.near * 2.5);
+      }
+    }
+    if (!still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

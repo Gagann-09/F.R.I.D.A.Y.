@@ -1,0 +1,35 @@
+# Secrets & passwords
+password-manager
+*password*
+*secret*
+.env
+.env.*
+*.key
+*.pem
+
+# Audio files
+*.wav
+
+# Local voice models (download separately; see server.py)
+*.onnx
+*.onnx.json
+
+# Local database & personal memory
+memory.db
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+learned.md
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
