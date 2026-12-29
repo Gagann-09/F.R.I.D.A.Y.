@@ -4,291 +4,376 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>F.R.I.D.A.Y</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@200;400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
 <style>
-:root{--k:#000;--w:#fff;--b:#4da3ff;--dim:rgb(255 255 255/.62);--line:rgb(255 255 255/.12)}
+:root{--b:#4da3ff;--line:rgb(255 255 255/.14)}
 *{box-sizing:border-box;margin:0}
-body{background:var(--k);color:var(--w);font:400 15px/1.6 Sora,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-main{max-width:1100px;margin:auto;padding:32px 20px 60px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--dim)}
-header b{color:var(--w);letter-spacing:.3em}
-.hero{display:grid;place-items:center;text-align:center;padding:28px 0 36px}
-.core{width:min(100%,90vh);aspect-ratio:3/2}
-.core canvas{width:100%;height:100%}
-#q,#q:focus,#q:focus-visible{outline:none}
-#ask:focus-within{border-color:var(--b)}
-h1{font-weight:200;font-size:clamp(28px,5vw,48px);line-height:1.2;margin:18px 0}
-form{display:flex;gap:8px;width:min(560px,100%);padding:6px;border-radius:99px}
-input{flex:1;min-width:0;background:none;border:0;color:var(--w);font:inherit;padding:0 16px}
-button{font:inherit;cursor:pointer;border:0;border-radius:99px;padding:9px 20px;background:var(--b);color:var(--k);font-weight:600}
-:focus-visible{outline:2px solid var(--b);outline-offset:2px}
-.glass{background:linear-gradient(140deg,rgb(255 255 255/.09),rgb(255 255 255/.02));border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px rgb(255 255 255/.18)}
-.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
-section{position:relative;overflow:hidden;border-radius:26px;padding:24px;transition:border-color .3s}
-section::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(260px circle at var(--x,-300px) var(--y,-300px),rgb(77 163 255/.18),transparent 70%)}
-section:hover{border-color:var(--b)}
-#chat{grid-column:1/-1}
-h2{font-weight:600;font-size:17px;margin-bottom:8px}
-li{list-style:none;padding:12px 0;border-top:1px solid var(--line)}
-ul{padding:0}
-small{display:block;color:var(--dim)}
-#log p{padding:10px 0;animation:in .4s ease}
-#log p.you{color:var(--b)}
-@keyframes in{from{opacity:0;transform:translateY(8px)}}
-.glow{position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(var(--b),transparent 65%);opacity:.22;top:-20vmax;left:-10vmax;animation:drift 22s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate(60vw,50vh)}}
-@media(max-width:720px){.grid{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.core i{transform:rotateX(62deg)}}
-.row{flex-wrap:wrap;padding:0;margin-bottom:8px}
-.row input[type=email],.row input[type=password]{flex:1 1 100%;border:1px solid var(--line);border-radius:99px;padding:8px 16px}
-.row label{flex:1;color:var(--dim)}.row label input{flex:none}
-a{color:var(--w)}pre,#log p{white-space:pre-wrap;overflow-wrap:anywhere}pre{font:inherit;color:var(--b)}
+html{background:#000}
+body{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:16px;color:#fff;font:15px/1.6 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#timing{opacity:.5;font-size:11px}
+#state{color:var(--b);letter-spacing:.2em;text-transform:uppercase;font-size:12px}
+#log{max-height:28vh;flex:none;width:min(100%,720px);overflow-y:auto;text-shadow:0 0 6px #000,0 0 3px #000}
+#log:not(:empty){background:rgb(0 0 0/.65);border-radius:16px;padding:4px 16px;backdrop-filter:blur(8px)}
+#log p{padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .3s}
+#log p.you{color:var(--b);text-align:right}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+form{display:flex;gap:8px;width:min(100%,720px);flex-wrap:wrap}
+input{flex:1;min-width:0;background:rgb(255 255 255/.06);border:1px solid var(--line);border-radius:99px;padding:12px 18px;color:#fff;font:inherit;outline:none}
+input:focus{border-color:var(--b)}
+button{border:0;border-radius:99px;padding:10px 22px;background:var(--b);color:#000;font:600 14px system-ui;cursor:pointer}
+a{color:#fff}
+#chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#chips button{background:rgb(0 0 0/.6);color:#fff;border:1px solid var(--line);font-weight:400}
+.mail-card{border-top:1px solid var(--line);padding:10px 0}
+.mail-meta{opacity:.72;font-size:12px}
+.mail-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.mail-controls label{font-size:11px;opacity:.8}
+.mail-controls select{background:#111;color:#fff;border:1px solid var(--line);border-radius:8px;padding:5px;max-width:125px}
+.mail-controls button{padding:6px 10px;font-size:12px}
+#log p:empty::after{content:"● ● ●";color:var(--b);animation:blink 1s infinite alternate}
+@keyframes blink{to{opacity:.2}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="glow"></div>
-<main>
-  <header><b>F.R.I.D.A.Y</b><button id="mute" type="button">Voice on</button></header>
-  <div class="hero">
-    <div class="core" id="core" aria-hidden="true"><canvas id="nodes"></canvas></div>
-    <h1 id="hello">Hello.</h1>
-    <form class="glass" id="ask">
-      <input id="q" placeholder="Ask, or type /add, /skill, /remember" aria-label="Ask JARVIS" autocomplete="off">
-      <button>Ask</button>
-    </form>
-  </div>
-  <div class="grid">
-    <section class="glass" id="chat"><h2>Conversation</h2><div id="log" aria-live="polite"></div></section>
-    <section class="glass"><h2>Mail</h2>
-      <form class="row" id="login">
-        <input id="addr" type="email" placeholder="Gmail address" aria-label="Gmail address" required>
-        <input id="pw" type="password" placeholder="App password" aria-label="App password" required>
-        <label><input id="spam" type="checkbox"> Spam folder</label><button>Check mail</button>
-      </form><ul id="mail"></ul></section>
-    <section class="glass"><h2>News, India first</h2><button id="load">Get news</button><ul id="news"></ul></section>
-  </div>
-</main>
+<canvas id="face" aria-hidden="true"></canvas>
+<div id="state" aria-live="polite">Hold Ctrl to speak</div>
+<small id="timing"></small>
+<div id="log" aria-live="polite"></div>
+<div id="chips"><button type="button">Today's news</button><button type="button">Check my email</button><button type="button">Suggest a movie</button></div>
+<form id="ask"><input id="q" placeholder="Type here, or hold Ctrl to speak" aria-label="Message" autocomplete="off"><button type="button" id="stop">Stop</button></form>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ""; if (cls) e.className = cls; return e; };
-let jobs = 0;
+const headers = {"X-Token": "__TOKEN__"};
+let busy = 0, waited = 0;
+let activeStreamController = null, activeRequestId = null;
+function cancelStream() {
+  if (activeRequestId) fetch("/cancel", {method: "POST", headers: {...headers, "Content-Type": "application/json"}, body: JSON.stringify({request_id: activeRequestId})}).catch(() => {});
+  if (activeStreamController) activeStreamController.abort();
+  activeStreamController = null; activeRequestId = null;
+}
+const state = text => $("state").textContent = text;
+const idle = () => state("Hold Ctrl to speak");
+function add(node) { $("log").append(node); $("log").scrollTop = $("log").scrollHeight; return node; }
+const say = (text, cls) => add(el("p", text, cls));
 async function call(path, body) {
-  jobs++; $("core").classList.add("busy");
+  busy++;
   try {
-    const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Token": "__TOKEN__"}, body: JSON.stringify(body)});
+    const r = await fetch(path, {method: "POST", headers: {...headers, "Content-Type": "application/json"}, body: JSON.stringify(body)});
     return await r.json();
   } catch { return {error: "Server not reachable. Is server.py running?"}; }
-  finally { if (!--jobs) $("core").classList.remove("busy"); }
+  finally { if (!--busy) idle(); }
 }
-// Speech comes from Piper on this laptop; the mouth follows the real loudness.
-const voice = {on: true, talking: false, level: 0, run: 0, ctx: null, src: null, meter: null};
-const samples = new Uint8Array(512);
-function audio() {                                // browsers need a click or Enter first
-  if (!voice.ctx) {
-    voice.ctx = new AudioContext(); voice.meter = voice.ctx.createAnalyser();
-    voice.meter.fftSize = 512; voice.meter.connect(voice.ctx.destination);
-  }
-  voice.ctx.resume();
+setInterval(() => { waited = busy ? waited + 1 : 0; if (waited && !talking) state(`Thinking ${waited}s`); }, 1000);
+
+/* speech out */
+let ctx, meter, source, talking = false, run = 0;
+const bytes = new Uint8Array(512);
+function audio() {
+  if (!ctx) { ctx = new AudioContext(); meter = ctx.createAnalyser(); meter.fftSize = 512; meter.connect(ctx.destination); }
+  ctx.resume();
 }
-function hush() { voice.run++; voice.talking = false; if (voice.src) voice.src.stop(); voice.src = null; }
-function loudness() {
-  if (!voice.talking) return 0;
-  voice.meter.getByteTimeDomainData(samples);
-  return Math.min(1, Math.sqrt(samples.reduce((a, v) => a + ((v - 128) / 128) ** 2, 0) / samples.length) * 5);
+const rms = a => { a.getByteTimeDomainData(bytes); const n = a.fftSize > 512 ? 512 : a.fftSize; let s = 0; for (let i = 0; i < n; i++) s += ((bytes[i] - 128) / 128) ** 2; return Math.sqrt(s / n); };
+let queue = Promise.resolve();
+function hush() { run++; talking = false; queue = Promise.resolve(); if (source) source.stop(); source = null; }
+function enqueue(text) {
+  const mine = run, clean = text.split("\nSearched:")[0].replace(/https?:\S+|[*#`_>]/g, "").trim();
+  if (!clean) return;
+  const sound = fetch("/tts", {method: "POST", headers: {...headers, "Content-Type": "application/json"}, body: JSON.stringify({text: clean.slice(0, 1500)})})
+    .then(async r => { if (!r.headers.get("Content-Type").startsWith("audio")) throw new Error((await r.json()).error); return ctx.decodeAudioData(await r.arrayBuffer()); });
+  sound.catch(() => {});
+  queue = queue.then(async () => {
+    const buffer = await sound;
+    if (mine !== run) return;
+    await new Promise(done => {
+      source = ctx.createBufferSource(); source.buffer = buffer; source.connect(meter); source.onended = done;
+      source.start(); talking = true; state("Speaking");
+    });
+    if (mine === run) { talking = false; idle(); }
+  }).catch(e => say("Voice unavailable: " + e.message));
 }
-async function speak(text) {
-  hush();
-  if (!voice.on) return;
-  const run = voice.run;
-  try {
-    const r = await fetch("/tts", {method: "POST", headers: {"Content-Type": "application/json", "X-Token": "__TOKEN__"},
-      body: JSON.stringify({text: text.split("\nSearched:")[0].replace(/[*#`_>]/g, "")})});
-    if (!r.headers.get("Content-Type").startsWith("audio")) throw new Error((await r.json()).error);
-    const buffer = await voice.ctx.decodeAudioData(await r.arrayBuffer());
-    if (run !== voice.run) return;               // muted or a newer question meanwhile
-    voice.src = voice.ctx.createBufferSource(); voice.src.buffer = buffer;
-    voice.src.connect(voice.meter);
-    voice.src.onended = () => { if (run === voice.run) voice.talking = false; };
-    voice.src.start(); voice.talking = true;
-  } catch (e) { say("Voice unavailable: " + e.message); }
-}
-$("mute").onclick = () => { voice.on = !voice.on; hush(); $("mute").textContent = voice.on ? "Voice on" : "Voice off"; };
-function say(text, cls) { $("log").append(el("p", text, cls)); }
-$("ask").onsubmit = async e => {
-  e.preventDefault();
-  const text = $("q").value.trim();
-  if (!text) return;
-  audio(); hush(); say(text, "you"); $("q").value = "";
-  const out = await call("/chat", {text});
-  say(out.error || out.reply);
-  speak(out.error || out.reply);
-};
-$("load").onclick = async () => {
-  $("load").disabled = true; $("news").replaceChildren(el("li", "Fetching and summarising…"));
+function speak(text) { hush(); (text.match(/[\s\S]{1,400}(?=\s|$)|[\s\S]{1,400}/g) || []).forEach(enqueue); }
+
+/* news, mail, chat */
+let mailRows = [];
+let mails = 0;
+async function news() {
+  say("Fetching news…");
   const out = await call("/news", {});
-  $("load").disabled = false; $("news").replaceChildren();
-  if (out.error || !out.rows.length) return $("news").append(el("li", out.error || "No stories. Check the terminal."));
+  if (out.error || !out.rows.length) { const m = out.error || "No news found. Check the terminal."; say(m); return m; }
   for (const row of out.rows) {
-    const li = el("li"), a = el("a", row.title);
+    const p = el("p"), a = el("a", row.title);
     a.href = row.link; a.target = "_blank"; a.rel = "noreferrer";
-    li.append(a, el("small", row.meta)); $("news").append(li);
+    p.append(a, el("div", row.meta)); add(p);
   }
-};
-$("login").onsubmit = async e => {
-  e.preventDefault();
-  const button = e.target.querySelector("button");
-  button.disabled = true; $("mail").replaceChildren(el("li", "Reading mail. This can take a while…"));
-  const out = await call("/mail", {address: $("addr").value, password: $("pw").value, spam: $("spam").checked});
-  $("pw").value = ""; button.disabled = false; $("mail").replaceChildren();
-  if (out.error || !out.rows.length) return $("mail").append(el("li", out.error || "No mail since yesterday."));
-  out.rows.forEach((row, index) => {
-    const li = el("li", row.category.toUpperCase() + ": " + row.title);
-    li.append(el("small", row.meta));
-    if (row.category !== "suspicious") {
-      const b = el("button", "Draft reply");
-      b.onclick = async () => {
-        const intent = prompt("What should the reply say?");
-        if (!intent) return;
-        b.disabled = true;
-        const d = await call("/draft", {index, intent});
-        b.disabled = false; li.append(el("pre", d.error || d.reply));
-      };
-      li.append(b);
-    }
-    $("mail").append(li);
+  const top = region => out.rows.filter(r => r.title.startsWith(region)).slice(0, region === "India" ? 3 : 2).map(r => r.title.slice(region.length + 2));
+  return `In India: ${top("India").join(". ")}. Around the world: ${top("World").join(". ")}.`;
+}
+function login(spam) {
+  const f = el("form"), user = el("input"), pass = el("input"), go = el("button", "Check mail");
+  user.type = "email"; user.placeholder = "Gmail address"; pass.type = "password"; pass.placeholder = "App password";
+  user.required = pass.required = true;
+  f.append(user, pass, go);
+  f.onsubmit = async e => {
+    e.preventDefault(); audio(); go.disabled = true;
+    const text = await email(spam, user.value, pass.value);
+    f.remove(); speak(text);
+  };
+  add(f); user.focus();
+}
+function mailSelect(label, value, options) {
+  const wrap = el("label", label + " ");
+  const select = el("select");
+  for (const option of options) {
+    const item = el("option", option);
+    item.value = option; item.selected = option === value; select.append(item);
+  }
+  wrap.append(select);
+  return {wrap, select};
+}
+async function correctMail(row, controls, button, heading) {
+  button.disabled = true;
+  const out = await call("/mail/correct", {
+    mail_id: row.mail_id,
+    urgency: controls.urgency.select.value,
+    risk: controls.risk.select.value,
+    action: controls.action.select.value
   });
+  if (out.error) { say(out.error); button.disabled = false; return; }
+  Object.assign(row, out);
+  heading.textContent = `${mailRows.indexOf(row) + 1}. RISK ${row.risk.toUpperCase()} · URGENCY ${row.urgency.toUpperCase()} · ACTION ${row.action.toUpperCase()} · ${Math.round(row.confidence * 100)}%`;
+  button.textContent = "Saved";
+  button.disabled = false;
+  button.title = "Correction kept until the server restarts.";
+}
+function renderMail(row, index) {
+  const card = el("div", "", "mail-card");
+  const heading = el("p", `${index + 1}. RISK ${row.risk.toUpperCase()} · URGENCY ${row.urgency.toUpperCase()} · ACTION ${row.action.toUpperCase()} · ${Math.round(row.confidence * 100)}%`);
+  const title = el("p", row.title);
+  const meta = el("div", `${row.from} · ${row.date || "Date unavailable"}`, "mail-meta");
+  const summary = el("div", row.summary || "No readable message body.", "mail-meta");
+  card.append(heading, title, meta, summary);
+  if (row.flags?.length || row.auth_results) {
+    const auth = el("div", [...(row.flags || []), row.auth_results].filter(Boolean).join(" · "), "mail-meta");
+    card.append(auth);
+  }
+  const controls = {
+    urgency: mailSelect("Urgency", row.urgency, ["low", "normal", "high", "critical"]),
+    risk: mailSelect("Risk", row.risk, ["none", "low", "medium", "high"]),
+    action: mailSelect("Action", row.action, ["none", "review", "reply", "meeting", "deadline", "payment", "verify"])
+  };
+  const bar = el("div", "", "mail-controls");
+  bar.append(controls.urgency.wrap, controls.risk.wrap, controls.action.wrap);
+  const save = el("button", row.corrected ? "Corrected" : "Save correction");
+  save.type = "button";
+  save.onclick = () => correctMail(row, controls, save, heading);
+  bar.append(save);
+  card.append(bar);
+  add(card);
+}
+async function email(spam, address = "", password = "") {
+  say("Reading mail…");
+  const out = await call("/mail", {address, password, spam});
+  if (out.error) {
+    say(out.error);
+    if (out.error.startsWith("Enter your Gmail") || address) login(spam);
+    return out.error;
+  }
+  mailRows = out.rows || [];
+  mails = mailRows.length;
+  mailRows.forEach(renderMail);
+  if (mails) say('To draft a reply, type "draft 1: your message".');
+  const actionable = mailRows.filter(r => r.action !== "none").length;
+  const risky = mailRows.filter(r => r.risk === "high").length;
+  const urgent = mailRows.filter(r => ["high", "critical"].includes(r.urgency)).length;
+  return `${mails} messages checked. ${actionable} have an action, ${urgent} are time-sensitive, and ${risky} are high risk.`;
+}
+async function handle(text) {
+  cancelStream(); hush(); $("chips").hidden = true; say(text, "you");
+  const d = text.match(/^draft (\d+):\s*(.+)/i);
+  if (d && +d[1] >= 1 && +d[1] <= mails) {
+    const out = await call("/draft", {mail_id: mailRows[+d[1] - 1]?.mail_id, intent: d[2]});
+    return say(out.error || out.reply);
+  }
+  const wantsNews = /\bnews\b/i.test(text), wantsMail = /\b(e-?mails?|g?mails?|inbox)\b/i.test(text);
+  if (wantsNews || wantsMail) {
+    let talk = "";
+    if (wantsNews) talk += await news();
+    if (wantsMail) talk += " " + await email(/\bspam\b/i.test(text));
+    return speak(talk);
+  }
+  await stream(text);
+}
+async function stream(text) {
+  const mine = run, began = performance.now(), p = say("");
+  const controller = new AbortController();
+  const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  activeStreamController = controller; activeRequestId = requestId;
+  let first = null, completed = false, buffer = "";
+  busy++;
+  try {
+    const r = await fetch("/stream", {method: "POST", headers: {...headers, "Content-Type": "application/json"},
+      body: JSON.stringify({text, request_id: requestId}), signal: controller.signal});
+    if (!r.ok) throw new Error("Request refused. Reload the page.");
+    const reader = r.body.getReader(), decoder = new TextDecoder();
+    const consume = line => {
+      if (!line.trim()) return;
+      const event = JSON.parse(line);
+      if (event.type === "delta") {
+        if (first === null) first = (performance.now() - began) / 1000;
+        p.textContent += event.text || "";
+        $("log").scrollTop = $("log").scrollHeight;
+      } else if (event.type === "attempt_reset") {
+        p.textContent = "";
+        first = null;
+      } else if (event.type === "complete") {
+        completed = true;
+      } else if (event.type === "error") {
+        throw new Error(event.message || "Generation failed.");
+      }
+    };
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream: true});
+      const lines = buffer.split("\n"); buffer = lines.pop();
+      lines.forEach(consume);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) consume(buffer);
+    if (!completed && !controller.signal.aborted) throw new Error("The response ended before completion was confirmed.");
+    if (completed && mine === run) {
+      p.textContent = p.textContent.replace(/[*#`]/g, "");
+      p.title = `First words after ${(first ?? (performance.now() - began) / 1000).toFixed(1)} s`;
+      $("timing").textContent = p.title;
+      speak(p.textContent);
+    }
+  } catch (e) {
+    if (controller.signal.aborted) p.textContent = "Generation stopped.";
+    else p.textContent = e.message;
+  } finally {
+    if (activeStreamController === controller) { activeStreamController = null; activeRequestId = null; }
+    if (!--busy && !talking) idle();
+  }
+}
+$("ask").onsubmit = e => {
+  e.preventDefault(); audio();
+  const text = $("q").value.trim();
+  if (text) { $("q").value = ""; handle(text); }
 };
-const h = new Date().getHours();
-$("hello").textContent = h < 12 ? "Good morning." : h < 17 ? "Good afternoon." : "Good evening.";
-document.querySelectorAll("section").forEach(c => c.onpointermove = e => {
-  const r = c.getBoundingClientRect();
-  c.style.setProperty("--x", e.clientX - r.left + "px");
-  c.style.setProperty("--y", e.clientY - r.top + "px");
+
+$("chips").onclick = e => { if (e.target.tagName === "BUTTON") { audio(); handle(e.target.textContent); } };
+$("stop").onclick = () => { cancelStream(); hush(); idle(); };
+setInterval(() => { $("stop").hidden = !(talking || busy); }, 200);
+$("stop").hidden = true;
+
+/* hold Ctrl to speak */
+let rec, mic, held = false;
+async function press() {
+  if (held) return;
+  held = true; audio(); cancelStream(); hush();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch { held = false; return say("Microphone blocked or not found."); }
+  if (!held || (rec && rec.state === "recording")) return stream.getTracks().forEach(t => t.stop());
+  const parts = [], began = Date.now(), r = rec = new MediaRecorder(stream);
+  mic = ctx.createAnalyser(); mic.fftSize = 512; ctx.createMediaStreamSource(stream).connect(mic);
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); mic = null;
+    if (r.cancelled || Date.now() - began < 400) return idle();
+    state("Thinking");
+    try {
+      const sound = await ctx.decodeAudioData(await new Blob(parts).arrayBuffer());
+      const off = new OfflineAudioContext(1, Math.ceil(sound.duration * 16000), 16000);
+      const s = off.createBufferSource(); s.buffer = sound; s.connect(off.destination); s.start();
+      const pcm = (await off.startRendering()).getChannelData(0);
+      const out = await (await fetch("/stt", {method: "POST", headers, body: pcm})).json();
+      if (out.text) handle(out.text); else { say(out.error || "I didn't catch any words."); idle(); }
+    } catch (e) { say("Could not process the audio: " + e.message); idle(); }
+  };
+  r.start(); state("Listening");
+}
+function release(cancel) {
+  held = false;
+  if (rec && rec.state === "recording") { rec.cancelled = cancel === true; rec.stop(); }
+}
+addEventListener("keydown", e => {
+  if (e.key === "Escape") { release(true); cancelStream(); hush(); idle(); }
+  else if (e.key === "Control") { if (!e.repeat && !["password", "email"].includes(e.target.type)) press(); }
+  else if (held) release(true);                    // a shortcut, not speech
 });
-(() => {
-  const box = $("core"), cv = $("nodes"), g = cv.getContext("2d");
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // height, half-width, front depth, back depth
-  const shape = [[-1.05,.04,.04,.04],[-.9,.42,.45,.55],[-.65,.64,.66,.82],[-.35,.72,.73,.9],[-.1,.68,.7,.86],[.15,.66,.7,.7],[.4,.55,.68,.48],[.62,.42,.66,.34],[.78,.24,.62,.25],[.86,.14,.42,.28],[.96,.3,.27,.4],[1.3,.33,.3,.44]];
-  const at = y => {
-    let i = 1; while (i < shape.length - 1 && shape[i][0] < y) i++;
-    const a = shape[i - 1], b = shape[i], t = (y - a[0]) / (b[0] - a[0]);
-    return [1, 2, 3].map(n => a[n] + (b[n] - a[n]) * t);
-  };
-  const bump = (x, y, sx, sy) => Math.exp(-((x / sx) ** 2) - (y / sy) ** 2);
-  const surface = (x, y, z) => z
-    + .26 * bump(x, y - .17, .08, .1) + .12 * bump(x, y, .06, .16)     // nose
-    - .15 * bump(Math.abs(x) - .27, y + .1, .13, .09)                  // eye sockets
-    + .07 * bump(Math.abs(x) - .25, y + .25, .25, .06)                 // brow
-    + .07 * bump(x, y - .45, .18, .07) + .06 * bump(x, y - .72, .16, .09); // lips, chin
-  const pts = [], links = [];
-  const add = (x, y, z, o) => { const p = {x, y, z, ...o}; pts.push(p); return p; };
-  const front = (x, y) => { const [w, f] = at(y); return surface(x, y, f * Math.sqrt(Math.max(0, 1 - (x / w) ** 2))); };
-  for (let i = 0; i < 850; i++) {
-    const y = -1.05 + 2.35 * (i + .5) / 850, a = i * 2.39996, c = Math.cos(a), [w, f, b] = at(y), x = w * Math.sin(a);
-    if (c > -.35) add(x, y, c > 0 ? surface(x, y, c * f) : c * b);
-  }
-  pts.forEach((p, i) => {
-    for (let j = i + 1, n = 0; j < pts.length && n < 4; j++) {
-      const q = pts[j];
-      if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < .14) { links.push([p, q, 0]); n++; }
-    }
+addEventListener("keyup", e => { if (e.key === "Control") release(); });
+addEventListener("blur", () => release(true));
+
+/* node network: nodes float, and drift gently away from the cursor */
+const cv = $("face"), g = cv.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const glow = document.createElement("canvas");   // one pre-drawn glow is cheaper than blur
+glow.width = glow.height = 64;
+const gg = glow.getContext("2d"), grad = gg.createRadialGradient(32, 32, 0, 32, 32, 32);
+grad.addColorStop(0, "#fff"); grad.addColorStop(.18, "#4da3ff"); grad.addColorStop(1, "rgba(77,163,255,0)");
+gg.fillStyle = grad; gg.fillRect(0, 0, 64, 64);
+let W, H, nodes = [], links = [], cx = -999, cy = -999;
+const rand = (a, b) => a + Math.random() * (b - a);
+function build() {
+  nodes = []; links = [];
+  const add = (x, y, r) => { const n = {x, y, r, dx: 0, dy: 0, vx: 0, vy: 0, s: rand(0, 7)}; nodes.push(n); return n; };
+  const ring = (a, k) => [W / 2 + Math.cos(a) * W * k, H * .42 + Math.sin(a) * H * k];
+  const core = Array.from({length: 60}, () => add(...ring(rand(0, 7), Math.sqrt(Math.random()) * .22), rand(2, 4)));
+  const hubs = Array.from({length: 20}, (_, i) => add(...ring(i / 20 * 6.283 + rand(-.12, .12), rand(.27, .34)), rand(3.5, 5)));
+  const link = (a, b) => links.push({a, b, bend: rand(-.12, .12), o: Math.random()});
+  hubs.forEach(h => {
+    [...core].sort(() => Math.random() - .5).slice(0, 8).forEach(c => link(h, c));
+    const a = Math.atan2((h.y - H * .42) / H, (h.x - W / 2) / W);
+    for (let i = 0; i < 2; i++) link(h, add(...ring(a + rand(-.3, .3), rand(.45, .75)), 1.2));   // branches
   });
-  const curve = (fx, fy, lip) => {
-    let last;
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 6 - 1, x = fx(t), y = fy(t), p = add(x, y, front(x, y) + .03, {f: 1, lip: lip ? 1 - t * t : 0});
-      if (last) links.push([last, p, 1]);
-      last = p;
-    }
-  };
-  for (const s of [-1, 1]) {
-    curve(t => s * .27 + .14 * t, t => -.1 - .055 * (1 - t * t));
-    curve(t => s * .27 + .14 * t, t => -.1 + .035 * (1 - t * t));
-    curve(t => s * .29 + .18 * t, t => -.26 - .05 * (1 - t * t));
-    add(s * .27, -.11, front(s * .27, -.11) + .04, {eye: 1});
+  core.forEach(c => [...core].sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y)).slice(1, 3).forEach(d => link(c, d)));
+}
+function resize() {
+  const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); build(); if (still) draw(0);
+}
+addEventListener("resize", resize);
+if (!still) addEventListener("pointermove", e => { cx = e.clientX; cy = e.clientY; });
+let last = 0;
+function draw(t) {
+  if (!still) requestAnimationFrame(draw);
+  if (!still && t - last < (busy ? 100 : 32)) return;   // spare the CPU while the model works
+  last = t;
+  const level = talking ? Math.min(1, rms(meter) * 5) : mic ? Math.min(1, rms(mic) * 8) : 0;
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = "lighter";
+  for (const n of nodes) {
+    const x = n.x + Math.sin(t / 1800 + n.s) * 5, y = n.y + Math.cos(t / 2100 + n.s) * 5;
+    const gx = x + n.dx - cx, gy = y + n.dy - cy, dist = Math.hypot(gx, gy);
+    if (dist < 70 && dist > 0) { n.vx += gx / dist * (70 - dist) * .012; n.vy += gy / dist * (70 - dist) * .012; }
+    n.vx = (n.vx - n.dx * .012) * .92; n.vy = (n.vy - n.dy * .012) * .92;
+    n.dx += n.vx; n.dy += n.vy; n.px = x + n.dx; n.py = y + n.dy;
   }
-  curve(() => 0, t => -.02 + .17 * t);
-  curve(t => .09 * t, t => .24 - .02 * t * t);
-  curve(t => .2 * t, t => .45 - .035 * (1 - t * t));
-  curve(t => .2 * t, t => .45 + .055 * (1 - t * t), true);
-  const traces = [];                              // circuit lines beside the head
-  for (const s of [-1, 1]) for (let i = 0; i < 11; i++) {
-    const y = -.9 + i * .18, x = .9 + Math.random() * .2, bend = (Math.random() - .5) * .3;
-    traces.push({o: Math.random(), path: [[s * x, y], [s * (x + .12), y], [s * (x + .2), y + bend], [s * (x + .35 + Math.random() * .3), y + bend]]});
+  g.strokeStyle = "#4da3ff"; g.lineWidth = .8; g.globalAlpha = .32 + level * .4;
+  g.beginPath();
+  for (const l of links) {
+    l.mx = (l.a.px + l.b.px) / 2 - (l.b.py - l.a.py) * l.bend;
+    l.my = (l.a.py + l.b.py) / 2 + (l.b.px - l.a.px) * l.bend;
+    g.moveTo(l.a.px, l.a.py); g.quadraticCurveTo(l.mx, l.my, l.b.px, l.b.py);
   }
-  let W = 0, H = 0, cx = -999, cy = -999, mx = 0, my = 0, yaw = 0, pitch = 0;
-  new ResizeObserver(() => {
-    const d = window.devicePixelRatio || 1;
-    W = box.clientWidth; H = box.clientHeight;
-    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
-    if (still) draw(0);
-  }).observe(box);
-  if (!still) addEventListener("pointermove", e => {
-    const r = box.getBoundingClientRect();
-    cx = e.clientX - r.left; cy = e.clientY - r.top;
-    mx = Math.max(-1, Math.min(1, e.clientX / innerWidth * 2 - 1));
-    my = Math.max(-1, Math.min(1, e.clientY / innerHeight * 2 - 1));
+  g.stroke();
+  links.forEach((l, i) => {                        // sparks travelling along some lines
+    if (i % 5) return;
+    const k = (t / (talking || busy ? 1100 : 4000) + l.o) % 1, j = 1 - k;
+    const x = j * j * l.a.px + 2 * j * k * l.mx + k * k * l.b.px, y = j * j * l.a.py + 2 * j * k * l.my + k * k * l.b.py;
+    g.globalAlpha = .8; g.drawImage(glow, x - 4, y - 4, 8, 8);
   });
-  const line = (a, b) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
-  const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-  function draw(t) {
-    voice.level = loudness();
-    const busy = box.classList.contains("busy"), open = voice.talking ? voice.level * .09 : 0;
-    
-    const U = H / 2.55, ox = W / 2, oy = H * .46;
-    yaw += (mx * .55 - yaw) * .06; pitch += (my * .25 - pitch) * .06;
-    g.clearRect(0, 0, W, H);
-    if (voice.talking) {                          // ripples while it speaks
-      g.strokeStyle = "#4da3ff"; g.lineWidth = 1;
-      for (let i = 0; i < 3; i++) {
-        const k = (t / 1400 + i / 3) % 1;
-        g.globalAlpha = (1 - k) * (.25 + voice.level * .4);
-        g.beginPath(); g.ellipse(ox, oy, U * (.8 + k * .9), U * (1.05 + k * .3), 0, 0, 7); g.stroke();
-      }
-    }
-    for (const tr of traces) {
-      const P = tr.path.map(([x, y]) => [ox + x * U - mx * 10, oy + y * U - my * 6]);
-      g.globalAlpha = .3; g.strokeStyle = g.fillStyle = "#4da3ff"; g.lineWidth = 1;
-      for (let i = 1; i < 4; i++) line(P[i - 1], P[i]);
-      dot(P[3][0], P[3][1], 2);
-      const u = (t / (busy || voice.talking ? 900 : 3200) + tr.o) % 1 * 3, i = Math.floor(u), k = u - i;
-      g.globalAlpha = .9; g.fillStyle = "#fff";
-      dot(P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k, 1.6);
-    }
-    for (const p of pts) {
-      const y = p.y + (p.lip ? open * p.lip : 0);
-      const x1 = p.x * Math.cos(yaw) + p.z * Math.sin(yaw), z1 = p.z * Math.cos(yaw) - p.x * Math.sin(yaw);
-      const y1 = y * Math.cos(pitch) + z1 * Math.sin(pitch);
-      p.pz = z1 * Math.cos(pitch) - y * Math.sin(pitch);
-      const k = 4 / (4 - p.pz);
-      let px = ox + x1 * k * U, py = oy + y1 * k * U;
-      const dist = Math.hypot(px - cx, py - cy);
-      p.near = Math.max(0, 1 - dist / 70);
-      if (dist) { px += (px - cx) / dist * p.near * 14; py += (py - cy) / dist * p.near * 14; }
-      p.px = px; p.py = py;
-      p.light = Math.max(0, Math.min(1, p.pz * .9 - x1 * .25));
-    }
-    for (const [a, b, f] of links) {
-      g.globalAlpha = f ? Math.max(0, Math.min(.9, a.pz * 2)) : .04 + (a.light + b.light) * .2;
-      g.strokeStyle = f ? "#fff" : "#4da3ff"; g.lineWidth = f ? 1.2 : .6;
-      line([a.px, a.py], [b.px, b.py]);
-    }
-    for (const p of pts) {
-      if (p.eye) {
-        const glow = g.createRadialGradient(p.px, p.py, 0, p.px, p.py, U * .08);
-        glow.addColorStop(0, "#fff"); glow.addColorStop(.3, "#4da3ff"); glow.addColorStop(1, "rgba(77,163,255,0)");
-        g.globalAlpha = Math.max(0, Math.min(1, p.pz * 2)); g.fillStyle = glow; dot(p.px, p.py, U * .08);
-      } else {
-        g.globalAlpha = Math.min(1, .12 + p.light * .7 + p.near);
-        g.fillStyle = p.near > .25 || p.light > .72 ? "#fff" : "#4da3ff";
-        dot(p.px, p.py, .7 + p.light + p.near * 2.5);
-      }
-    }
-    if (!still) requestAnimationFrame(draw);
+  for (const n of nodes) {
+    const size = n.r * (5 + level * 4);
+    g.globalAlpha = .9; g.drawImage(glow, n.px - size / 2, n.py - size / 2, size, size);
   }
-  requestAnimationFrame(draw);
-})();
+}
+resize(); requestAnimationFrame(draw);
 </script>
 </body>
 </html>
